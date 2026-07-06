@@ -6,7 +6,7 @@
 
 ## Context
 
-The project requires fetching recent activity data from the GitHub public API (`https://api.github.com/users/<username>/events`). The main constraint is: *do not use any external libraries or frameworks to fetch the GitHub activity*.
+The project requires fetching recent activity data from the GitHub public API (`https://api.github.com/users/<username>/events`). The main constraint is: _do not use any external libraries or frameworks to fetch the GitHub activity_.
 
 Options considered:
 

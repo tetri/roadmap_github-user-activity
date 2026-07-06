@@ -100,7 +100,11 @@ describe('formatEvent()', () => {
   });
 
   it('formats DeleteEvent', () => {
-    const event = { type: 'DeleteEvent', repo, payload: { ref_type: 'branch', ref: 'old-feature' } };
+    const event = {
+      type: 'DeleteEvent',
+      repo,
+      payload: { ref_type: 'branch', ref: 'old-feature' },
+    };
     assert.equal(formatEvent(event), '- Deleted branch old-feature in user/test-repo');
   });
 
@@ -130,7 +134,11 @@ describe('formatEvent()', () => {
   });
 
   it('formats MemberEvent', () => {
-    const event = { type: 'MemberEvent', repo, payload: { action: 'added', member: { login: 'collab1' } } };
+    const event = {
+      type: 'MemberEvent',
+      repo,
+      payload: { action: 'added', member: { login: 'collab1' } },
+    };
     assert.equal(formatEvent(event), '- Added collab1 to user/test-repo');
   });
 
@@ -159,10 +167,7 @@ describe('formatEvents()', () => {
       { type: 'WatchEvent', repo, payload: {} },
       { type: 'ForkEvent', repo, payload: {} },
     ];
-    assert.deepEqual(formatEvents(events), [
-      '- Starred user/test-repo',
-      '- Forked user/test-repo',
-    ]);
+    assert.deepEqual(formatEvents(events), ['- Starred user/test-repo', '- Forked user/test-repo']);
   });
 
   it('returns an empty array for an empty input', () => {
@@ -179,7 +184,6 @@ describe('formatEvents()', () => {
 // fetchActivity – tests with mocked fetch
 // ---------------------------------------------------------------------------
 describe('fetchActivity()', () => {
-
   it('returns parsed events on a successful response', async () => {
     const fakeEvents = [{ id: 1, type: 'WatchEvent' }];
     mock.method(globalThis, 'fetch', () =>
@@ -194,25 +198,15 @@ describe('fetchActivity()', () => {
   });
 
   it('throws on 404', async () => {
-    mock.method(globalThis, 'fetch', () =>
-      Promise.resolve({ ok: false, status: 404 })
-    );
+    mock.method(globalThis, 'fetch', () => Promise.resolve({ ok: false, status: 404 }));
 
-    await assert.rejects(
-      () => fetchActivity('nonexistent'),
-      /User "nonexistent" not found/
-    );
+    await assert.rejects(() => fetchActivity('nonexistent'), /User "nonexistent" not found/);
   });
 
   it('throws on 403 rate limit', async () => {
-    mock.method(globalThis, 'fetch', () =>
-      Promise.resolve({ ok: false, status: 403 })
-    );
+    mock.method(globalThis, 'fetch', () => Promise.resolve({ ok: false, status: 403 }));
 
-    await assert.rejects(
-      () => fetchActivity('someuser'),
-      /API rate limit exceeded/
-    );
+    await assert.rejects(() => fetchActivity('someuser'), /API rate limit exceeded/);
   });
 
   it('throws on other HTTP errors', async () => {
@@ -227,13 +221,52 @@ describe('fetchActivity()', () => {
   });
 
   it('throws on network failure', async () => {
+    mock.method(globalThis, 'fetch', () => Promise.reject(new Error('ENOTFOUND')));
+
+    await assert.rejects(() => fetchActivity('someuser'), /ENOTFOUND/);
+  });
+
+  it('sends GITHUB_TOKEN in headers if process.env.GITHUB_TOKEN is set', async () => {
+    const originalToken = process.env.GITHUB_TOKEN;
+    process.env.GITHUB_TOKEN = 'secret-token-123';
+
+    let capturedHeaders = null;
+    mock.method(globalThis, 'fetch', (url, options) => {
+      capturedHeaders = options.headers;
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve([]),
+      });
+    });
+
+    try {
+      await fetchActivity('someuser');
+      assert.equal(capturedHeaders['Authorization'], 'Bearer secret-token-123');
+    } finally {
+      if (originalToken === undefined) {
+        delete process.env.GITHUB_TOKEN;
+      } else {
+        process.env.GITHUB_TOKEN = originalToken;
+      }
+    }
+  });
+
+  it('throws an error if the response is not an array', async () => {
     mock.method(globalThis, 'fetch', () =>
-      Promise.reject(new Error('ENOTFOUND'))
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ message: 'not an array' }),
+      })
     );
 
-    await assert.rejects(
-      () => fetchActivity('someuser'),
-      /ENOTFOUND/
-    );
+    await assert.rejects(() => fetchActivity('someuser'), /Invalid response from GitHub API/);
+  });
+
+  it('throws a timeout error if request times out', async () => {
+    const timeoutErr = new Error('The operation was aborted.');
+    timeoutErr.name = 'TimeoutError';
+    mock.method(globalThis, 'fetch', () => Promise.reject(timeoutErr));
+
+    await assert.rejects(() => fetchActivity('someuser'), /Request timed out/);
   });
 });

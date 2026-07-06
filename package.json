@@ -1,13 +1,36 @@
 {
-  "name": "github-activity",
+  "name": "@tetri/github-activity",
   "version": "1.0.0",
+  "description": "A CLI tool that fetches recent GitHub activity for a given user and displays it in the terminal.",
   "type": "module",
   "bin": {
     "github-activity": "index.js"
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node --test test.js"
+    "test": "node --test test.js",
+    "test:coverage": "node --test --experimental-test-coverage test.js",
+    "lint": "eslint .",
+    "format": "prettier --write ."
   },
-  "private": true
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "tetri.neto",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tetri/roadmap_github-user-activity.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tetri/roadmap_github-user-activity/issues"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.6.0",
+    "prettier": "^3.9.4"
+  }
 }
