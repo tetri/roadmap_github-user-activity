@@ -1,0 +1,13 @@
+{
+  "name": "github-activity",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "github-activity": "index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test.js"
+  },
+  "private": true
+}
